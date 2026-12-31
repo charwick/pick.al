@@ -158,19 +158,10 @@ if (isset($_POST['name'])) {
 			<section id="questions">
 				<h2>Queued Questions</h2>
 				<p><em><small>Queued questions can be staged during class in the sidebar of the picker.</small></em></p>
-				<ul id="questionlist"><?php
-					$inactives = 0;
-					foreach ($sql->get_questions($classid) as $question) { ?>
-						<li data-id="<?= $question->id; ?>"<?php if (!$question->active) echo ' class="inactive"'; ?>>
-							<?= $question->text; ?>
-							<span class="date"><?= date('M j, Y', strtotime($question->date)); ?> — <?= $question->events; ?> Event<?= $question->events != 1 ? 's' : ''; ?></span>
-							<?php if (!$question->active) $inactives++; ?>
-						</li>
-					<?php }
-				?></ul>
+				<ul id="questionlist"><!--Filled by JS--></ul>
 				<div id="qactions">
 					<a href="#" class="addnew" title="New Question">+</a>
-					<a href="#" class="expand<?php if (!$inactives) echo ' disabled'; ?>" title="Show Inactive Questions">^</a>
+					<a href="#" class="expand disabled" title="Show Inactive Questions">^</a>
 				</div>
 			</section>
 

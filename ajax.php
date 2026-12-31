@@ -22,7 +22,7 @@ switch ($req) {
 		if (!$class || ($class->user && $class->user != $sql->userid)) { http_response_code(401); exit(); }
 
 		$class->roster = $sql->get_roster($classid);
-		$class->questions = $sql->get_questions($classid, true, 'ASC');
+		$class->questions = $sql->get_questions($classid, !($_GET['all'] ?? false), 'ASC');
 		$class->schemaCss = $class->schema ? $class->schema->output_css() : '';
 		$class->demo = !$sql->userid;
 

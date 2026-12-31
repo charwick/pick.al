@@ -2,13 +2,26 @@
 var recentTable, schema,
 	classid = location.pathname.includes('/new') ? null : parseInt(location.pathname.split('/').at(-1));
 
-if (classid) remote.read('classdata', {class: classid}).then(({data}) => {
+//Populate class data
+if (classid) remote.read('classdata', {class: classid, all: true}).then(({data}) => {
 	schema = data.schema.id;
 	for (const student of data.roster) {
 		student.fname = decodeEntities(student.fname);
 		student.lname = decodeEntities(student.lname);
 		student.note = decodeEntities(student.note);
 		studentRow(student, false);
+	}
+	for (const question of data.questions) new Question(question);
+	toggleQuestions();
+
+	//Class recent events
+	let classEvents = document.getElementById('recentevents');
+	if (classEvents) {
+		recentTable = new EventsTable(events);
+		recentTable.footer = false;
+		recentTable.sortable = false;
+		classEvents.append(recentTable.markup());
+		if (!events.length) document.getElementById('recentevents').style.display = 'none';
 	}
 });
 
@@ -182,21 +195,15 @@ class Question {
 	modal = null;
 	eventButtons = [];
 
-	constructor(id, text) {
-		if (id instanceof Element) {
-			this.id = parseInt(id.dataset.id);
-			this.#text = id.childNodes[0].textContent.trim();
-			this.#active = !id.classList.contains('inactive');
-			this.listItem = id;
-		} else {
-			this.id = id;
-			this.#text = text;
-			this.#active = true;
+	constructor(qobj) {
+		this.id = qobj.id;
+		this.#text = qobj.text;
+		this.#active = qobj.active;
 
-			const date = new Date().toLocaleDateString('en-us', {month: 'short', day: 'numeric', year: 'numeric'});
-			this.listItem = markup({tag: 'li', children: `${text} <span class="date">${datetostr(date)} — 0 Events</span>`, attrs: {'data-id': id}});
-			document.querySelector('#questionlist').prepend(this.listItem);
-		}
+		const date = new Date('date' in qobj ? qobj.date : Date.now()).toLocaleDateString('en-us', {month: 'short', day: 'numeric', year: 'numeric'});
+		this.listItem = markup({tag: 'li', children: `${qobj.text} <span class="date">${date} — ${qobj.events || 0} Events</span>`, attrs: {'data-id': qobj.id}});
+		document.querySelector('#questionlist').prepend(this.listItem);
+		this.active = qobj.active; //Triggers sorting and disables the expand button if necessary
 		this.listItem.addEventListener('click', this.openModal.bind(this));
 		this.listItem.obj = this;
 	}
@@ -292,9 +299,6 @@ class Question {
 	}
 }
 
-const qlist = document.querySelector('#questionlist');
-if (qlist) for (const q of qlist.querySelectorAll('li')) new Question(q);
-
 //Add new question
 document.querySelector('#qactions .addnew')?.addEventListener('click', e => {
 	e.preventDefault();
@@ -305,7 +309,7 @@ document.querySelector('#qactions .addnew')?.addEventListener('click', e => {
 	function questionSave() {
 		if (validate([textarea])) {
 			remote.write({req: 'newquestion', class: classid, text: textarea.value}, data => {
-				new Question(data, textarea.value);
+				new Question({id: data, text: textarea.value, active: true});
 				document.querySelector('dialog#newquestion').close();
 			});
 		}
@@ -329,6 +333,7 @@ document.querySelector('#qactions .addnew')?.addEventListener('click', e => {
 
 const qexpand = document.querySelector('#qactions .expand');
 function toggleQuestions() {
+	const qlist = document.querySelector('#questionlist');
 	if (!qexpand || qexpand.classList.contains('disabled')) return;
 	
 	if (localStorage['hide-inactive-qs'] == 'true') {
@@ -564,16 +569,6 @@ class EventsTable {
 		}
 		resultsCell.append(numspan);
 	}
-}
-
-//Class recent events
-let classEvents = document.getElementById('recentevents');
-if (classEvents) {
-	recentTable = new EventsTable(events);
-	recentTable.footer = false;
-	recentTable.sortable = false;
-	classEvents.append(recentTable.markup());
-	if (!events.length) document.getElementById('recentevents').style.display = 'none';
 }
 
 //Highlight student from autocomplete
