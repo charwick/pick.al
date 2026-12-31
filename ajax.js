@@ -4,7 +4,7 @@ function markup(element) {
 	else if (['string', 'number'].includes(typeof element)) el = document.createTextNode(element);
 	else {
 		el = document.createElement(element.tag);
-		if ('attrs' in element) for (const a in element.attrs) el.setAttribute(a, element.attrs[a]);
+		if ('attrs' in element) for (const a in element.attrs) if (element.attrs[a]) el.setAttribute(a, element.attrs[a]);
 		if ('children' in element && element.children !== null) {
 			if (typeof element.children == 'string') el.innerHTML = element.children;
 			else for (const c of element.children) if (c !== null) el.append(markup(c));

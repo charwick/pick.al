@@ -51,7 +51,7 @@ if (isset($_POST['name'])) {
 				'compatible' => $schema->contains_values(array_keys($values))
 			]; 
 			echo 'allschemae='.json_encode($result).',';
-			echo "schema = '{$class->schema->id}', schemabuttons = { '{$class->schema->name}': '".addslashes($class->schema->output_buttons(true))."'};";
+			echo "schemabuttons = { '{$class->schema->name}': '".addslashes($class->schema->output_buttons(true))."'};";
 		} else $schemae = $sql->get_available_schemae();
 		echo 'var schemae = {';
 			foreach ($schemae as $schema) echo "'{$schema->id}': ".json_encode($schema).",";
@@ -145,23 +145,7 @@ if (isset($_POST['name'])) {
 							<th class="score">Score</th>
 						</tr>
 					</thead>
-					<tbody><?php
-						foreach ($roster as $student) {
-							$excused = $student->excuseduntil && strtotime($student->excuseduntil)+24*3600 > time();
-							echo "<tr data-id='{$student->id}'".($excused ? " data-excused='{$student->excuseduntil}'" : '').">"; //Be inclusive of the day
-								echo "<td class='fname'>{$student->fname}</td>";
-								echo "<td class='lname'>{$student->lname}";
-									if ($excused) echo '<span class="excuses" title="Excused until '.date('M j, Y', strtotime($student->excuseduntil)).'"></span>';
-								echo "</td>";
-								echo "<td class='note'>{$student->note}</td>";
-								$den = $student->denominator * $schema->limits[1];
-								$scorepct = $student->denominator ? round($student->score/$den*100) : '-9999';
-								echo '<td class="score" data-sort="'.$scorepct.'">';
-									if ($student->score!==null) echo round($student->score,2)."/{$den}";
-								echo "</td>";
-							echo "</tr>";
-						}
-					?></tbody>
+					<tbody><!--Filled by JS--></tbody>
 					<tfoot>
 						<tr>
 							<td colspan="3" class="addnew"><a href="#" title="New Student">+</a></td>

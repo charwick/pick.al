@@ -208,8 +208,8 @@ function validate(elements) {
 	return null;			//Nothing changed
 }
 
-function modal(...content) {
-	const modal = markup({tag: 'dialog', attrs: {class: 'transit'}, children: [markup({tag: 'div', children: content, attrs: {class: 'studentmodal'}})]});
+function modal(id, ...content) {
+	const modal = markup({tag: 'dialog', attrs: {class: 'transit', id: id}, children: [markup({tag: 'div', children: content, attrs: {class: 'studentmodal'}})]});
 	document.body.append(modal);
 	modal.addEventListener('click', (e) => { //Click the backdrop to close (requires a div wrapper)
 		if (e.target.nodeName === 'DIALOG') {
@@ -233,7 +233,7 @@ function modal(...content) {
 
 function newSchema(e) {
 	if (e) e.preventDefault();
-	const nsmodal = modal(
+	const nsmodal = modal( 'newschema',
 		{tag: 'h2', children: 'New Button Schema'},
 		{tag: 'div', attrs: {class: 'actions expand'}, children: actionButtons(['save', 'cancel'])},
 		{tag: 'form', attrs: {action: 'schema.php', method: 'post'}, children: [

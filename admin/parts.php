@@ -67,12 +67,12 @@ function reauth_dialog(): void {
 //Increment version to invalidate cache
 function embed_asset(string $asset): void {
 	$assets = [ // filename => [path, version]
-		'ajax.js' => ['', 1],
-		'common.js' => ['/admin/js', 1],
-		'class.js' => ['/admin/js', 9],
+		'ajax.js' => ['', 2],
+		'common.js' => ['/admin/js', 2],
+		'class.js' => ['/admin/js', 10],
 		'search.js' => ['/admin/js', 4],
-		'user.js' => ['/admin/js', 3],
-		'schema.js' => ['/admin/js', 5],
+		'user.js' => ['/admin/js', 4],
+		'schema.js' => ['/admin/js', 6],
 		'admin.css' => ['/admin', 4],
 		'picker.js' => ['', 12],
 		'picker.css' => ['', 9],

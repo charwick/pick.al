@@ -1,6 +1,16 @@
 "use strict";
-var recentTable,
+var recentTable, schema,
 	classid = location.pathname.includes('/new') ? null : parseInt(location.pathname.split('/').at(-1));
+
+if (classid) remote.read('classdata', {class: classid}).then(({data}) => {
+	schema = data.schema.id;
+	for (const student of data.roster) {
+		student.fname = decodeEntities(student.fname);
+		student.lname = decodeEntities(student.lname);
+		student.note = decodeEntities(student.note);
+		studentRow(student, false);
+	}
+});
 
 //Make class info editable
 if (document.body.classList.contains('admin-edit')) {
@@ -92,7 +102,7 @@ if (roster) {
 		label.addEventListener('dragleave', function(e) { this.classList.remove('active'); });
 		label.addEventListener('drop', uploadCSV);
 		csvElement.addEventListener('change', uploadCSV);
-		modal(h2, content);
+		modal('uploadcsv', h2, content);
 	});
 }
 
@@ -121,12 +131,12 @@ if (addStudent) addStudent.addEventListener('click', function(e) {
 			remote.write({req: 'addstudent', classid: classid, fname: fname.value, lname: lname.value, note: note.value}, sid => {
 				if (!sid) onerror(sid);
 				else {
-					studentRow(sid, fname.value, lname.value, note.value);
+					studentRow({id: sid, fname: fname.value, lname: lname.value, note: note.value});
 					const snum = document.getElementById('num_students'),
 						roster = document.getElementById('roster');
 					roster.sort(roster.sortby, roster.direction);
 					snum.textContent = parseInt(snum.textContent)+1; //Increment roster counter
-					document.querySelector('dialog').close();
+					document.querySelector('dialog#newstudent').close();
 				}
 			});
 		}
@@ -141,11 +151,11 @@ if (addStudent) addStudent.addEventListener('click', function(e) {
 
 	actions.addEventListener('click', e => {
 		e.preventDefault();
-		if (e.target.classList.contains('cancel')) document.querySelector('dialog').close();
+		if (e.target.classList.contains('cancel')) document.querySelector('dialog#newstudent').close();
 		else if (e.target.classList.contains('save')) studentSave();
 	});
 
-	modal(title, actions, h2, note);
+	modal('newstudent', title, actions, h2, note);
 	fname.focus();
 });
 
@@ -240,7 +250,7 @@ class Question {
 		}
 		qedit.after = response => { this.text = h3.textContent; };
 
-		this.modal = modal(h3, actions, {tag: 'div', attrs: {class: 'loader'}});
+		this.modal = modal('question', h3, actions, {tag: 'div', attrs: {class: 'loader'}});
 		this.modal.classList.add('question');
 		this.modal.dataset.id = this.id;
 		if (!this.active) this.modal.classList.add('inactive');
@@ -296,7 +306,7 @@ document.querySelector('#qactions .addnew')?.addEventListener('click', e => {
 		if (validate([textarea])) {
 			remote.write({req: 'newquestion', class: classid, text: textarea.value}, data => {
 				new Question(data, textarea.value);
-				document.querySelector('dialog').close();
+				document.querySelector('dialog#newquestion').close();
 			});
 		}
 	}
@@ -309,11 +319,11 @@ document.querySelector('#qactions .addnew')?.addEventListener('click', e => {
 	});
 	actions.addEventListener('click', e => {
 		e.preventDefault();
-		if (e.target.classList.contains('cancel')) document.querySelector('dialog').close();
+		if (e.target.classList.contains('cancel')) document.querySelector('dialog#newquestion').close();
 		else if (e.target.classList.contains('save')) questionSave();
 	});
 
-	modal(title, actions, textarea);
+	modal('newquestion', title, actions, textarea);
 	textarea.focus();
 })
 
@@ -685,15 +695,22 @@ function modalError(smodal, error) {
 	smodal.append(p);
 }
 
-function studentRow(id, col1, col2, col3) {
-	const tr = markup({tag: 'tr', attrs: {class: 'new', 'data-id': id}, children: [
-		{tag: 'td', attrs: {class: 'fname'}, children: [col1]},
-		{tag: 'td', attrs: {class: 'lname'}, children: [col2]},
-		{tag: 'td', attrs: {class: 'note'}, children: [col3 ?? '']},
-		{tag: 'td', attrs: {class: 'score', 'data-sort': -1}},
+function studentRow(student, flash=true) {
+	let excused = 'excuseduntil' in student ? strtotime(student.excuseduntil) : null;
+	if (excused && excused < new Date()) excused = null;
+	const den = student.denominator*schemae[schema].limits[1];
+
+	const tr = markup({tag: 'tr', attrs: {class: flash ? 'new' : '', 'data-id': student.id, 'data-excused': excused ? student.excuseduntil : null}, children: [
+		{tag: 'td', attrs: {class: 'fname'}, children: [student.fname]},
+		{tag: 'td', attrs: {class: 'lname'}, children: [
+			student.lname,
+			excused ? {tag: 'span', attrs: {class: 'excuses', title: 'Excused until ' + excused.toLocaleDateString('en-us', {month: 'short', day: 'numeric', year: 'numeric'})}} : null
+		]},
+		{tag: 'td', attrs: {class: 'note'}, children: [student.note ?? '']},
+		{tag: 'td', attrs: {class: 'score', 'data-sort': student.denominator ? Math.round(student.score/den*100) : -9999}, children: [student.score!==null ? (Math.round(student.score*100)/100)+'/'+den : '']},
 	]});
 	document.getElementById('roster').querySelector('tbody').append(tr);
-	setTimeout(() => { //Flash row
+	if (flash) setTimeout(() => { //Flash row
 		tr.style.transition = '1s background';
 		tr.classList.remove('new');
 		setTimeout(() => { tr.style.transition = null; }, 1000);
@@ -705,7 +722,7 @@ async function studentmodal(id, hlight) {
 	const tr = document.querySelector(`#roster tr[data-id="${id}"]`),
 		fname = markup({tag: 'span', attrs: {class: 'fname'}, children: [tr.querySelector('.fname').textContent]}),
 		lname = markup({tag: 'span', attrs: {class: 'lname'}, children: [tr.querySelector('.lname').textContent]}),
-		smodal = modal(
+		smodal = modal( 'student',
 			{tag: 'h2', children: [fname, ' ', lname, ' ']},
 			{tag: 'div', attrs: {class: 'loader'}}
 		);
@@ -755,12 +772,11 @@ async function studentmodal(id, hlight) {
 
 		//Update roster
 		excInput.after = (response, vals) => {
-			const exc = new Date(qspan.dataset.date),
-				now = new Date(),
-				modDate = new Date(exc.getTime() + exc.getTimezoneOffset()*60000 + 24*3600*1000 - 1); //Be inclusive of the set day. Also timezone offset.
-			if (modDate > now) {
+			const exc = strtotime(qspan.dataset.date),
+				now = new Date();
+			if (exc > now) {
 				tr.dataset.excused = qspan.dataset.date;
-				const through = "Excused through "+modDate.toLocaleDateString('en-us', {month: 'short', day: 'numeric', year: 'numeric'});
+				const through = "Excused through "+exc.toLocaleDateString('en-us', {month: 'short', day: 'numeric', year: 'numeric'});
 				let excbut = tr.querySelector('.lname .excuses');
 				if (!excbut) {
 					excbut = markup({tag: 'span', attrs: {class: 'excuses'}});
@@ -791,7 +807,7 @@ async function studentmodal(id, hlight) {
 						tr.remove(); //Delete roster row
 						const snum = document.getElementById('num_students');
 						snum.textContent = parseInt(snum.textContent)-1;
-						document.querySelector('dialog').remove();
+						document.querySelector('dialog#student').remove();
 					}
 				});
 
@@ -836,9 +852,9 @@ function uploadCSV(e) {
 					const info = infoElement(`Uploaded ${response.length} students`),
 						roster = document.getElementById('roster');
 					document.querySelector('#students h2').after(info);
-					for (const row of response) studentRow(row['id'], row['fname'], row['lname'], row['note']);
+					for (const row of response) studentRow(row);
 					document.getElementById('num_students').textContent = parseInt(document.getElementById('num_students').textContent) + response.length;
-					document.getElementsByTagName('dialog')[0].remove();
+					document.querySelector('dialog#uploadcsv').remove();
 					roster.sort(roster.sortby, roster.direction);
 				}
 			} catch (e) {
@@ -856,4 +872,14 @@ function uploadCSV(e) {
 		const error = infoElement("This file isn't a CSV!", 'error');
 		csvElement.parentNode.insertBefore(error, csvElement.parentNode.querySelector('label'));
 	}
+}
+
+function strtotime(str) {
+	const exc = new Date(str);
+	return new Date(exc.getTime() + exc.getTimezoneOffset()*60000 + 24*3600*1000 - 1); //Be inclusive of the set day. Also timezone offset.
+}
+function decodeEntities(str) {
+	if (!str) return str;
+	const doc = new DOMParser().parseFromString(str, 'text/html');
+	return doc.documentElement.textContent;
 }

@@ -16,7 +16,7 @@ if (document.body.classList.contains('admin-edit') && !schema.global) {
 		if (!classes) {
 			if (confirm(`Are you sure you want to delete ${title.textContent.trim()}?`)) delform.submit();
 		} else {
-			const dmodal = modal(
+			const dmodal = modal('deleteschema',
 				{tag: 'h2', children: 'Delete '+title.textContent},
 				{tag: 'div', attrs: {class: 'loader'}}
 			);
