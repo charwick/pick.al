@@ -48,25 +48,7 @@ foreach ($sql->get_classes() as $class) {
 		<?php if (isset($message)) echo $message; ?>
 
 		<section>
-			<ul class="classes">
-				<?php foreach (['active', 'inactive'] as $classes) foreach ($$classes as $class) {
-					echo "<li>";
-					echo "<a href='class/{$class->id}' class='classbox {$classes}'>
-						<span class='title'>{$class->name}</span>
-						<span class='semester'>".ucwords($class->semester)." {$class->year}</span>&nbsp; •&nbsp; 
-						<span class='students'>{$class->students}</span>
-					</a>";
-					echo "</li>";
-				}
-				if ($inactive) echo '<li id="collapse"></li>'; ?>
-			</ul>
-			
-			<?php if (!$inactive && !$active) { ?>
-				<a id="welcome" class="classbox active" href="class/new">
-					<h2 class="title">Welcome to Pick.al!</h2>
-					<p>Get started by creating a class and uploading a roster.</p>
-				</a>
-			<?php } ?>
+			<ul class="classes"><!--Filled in by JS--></ul>
 			<p><a class="button" href="class/new" id="newclass">New Class</a></p>
 		</section>
 

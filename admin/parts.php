@@ -70,7 +70,7 @@ function embed_asset(string $asset): void {
 		'ajax.js' => ['', 1],
 		'common.js' => ['/admin/js', 1],
 		'class.js' => ['/admin/js', 9],
-		'search.js' => ['/admin/js', 3],
+		'search.js' => ['/admin/js', 4],
 		'user.js' => ['/admin/js', 3],
 		'schema.js' => ['/admin/js', 5],
 		'admin.css' => ['/admin', 4],

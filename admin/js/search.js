@@ -5,6 +5,47 @@ var timeouts = [],
 const search = document.getElementById('search'),
 	list = document.getElementById('autocomplete');
 
+//Populate page with data
+remote.read('classlist').then(({data}) => {
+	function drawClassList(cls) {
+		return markup({tag: 'li', children: [
+			{tag: 'a', attrs: {class: 'classbox'+(cls.active ? '' : ' inactive'), href: `class/${cls.id}`}, children: [
+				{tag: 'span', attrs: {class: 'title'}, children: cls.name},
+				{tag: 'span', attrs: {class: 'semester'}, children: cls.semester[0].toUpperCase()+cls.semester.slice(1)+' '+cls.year},
+				'  •  ',
+				{tag: 'span', attrs: {class: 'students'}, children: `${cls.students}`}
+			]}
+		]});
+	}
+	let clist = document.querySelector('ul.classes');
+	for (const cls of data.active.concat(data.inactive)) clist.append(drawClassList(cls));
+
+	//Expand and collapse inactive classes
+	if (data.inactive.length) {
+		function setInactives() {
+			const body = document.querySelector('body');
+			if (localStorage['hide-inactive'] == 'true') body.classList.add('hide-inactive');
+			else body.classList.remove('hide-inactive');
+		}
+
+		let collapsebutton = markup({tag: 'li', attrs: {id: 'collapse'}});
+		collapsebutton.addEventListener('click', function() {
+			localStorage['hide-inactive'] = localStorage['hide-inactive'] == 'true' ? 'false' : 'true';
+			setInactives();
+		});
+		clist.append(collapsebutton);
+		setInactives();
+	
+	//Welcome message
+	} else if (!data.active.length) {
+		clist.after(markup(({tag: 'a', attrs: {class: 'classbox active', id: 'welcome', href: 'class/new'}, children: [
+			{tag: 'h2', attrs: {class: 'title'}, children: 'Welcome to Pick.al!'},
+			{tag: 'p', children: 'Get started by creating a class and uploading a roster.'}
+		]})));
+		document.getElementById('searchcontain').style.display = 'none';
+	}
+});
+
 search.addEventListener('input', function(e) {
 	for (const t of timeouts) clearTimeout(t); //Cancel any keypresses <250ms ago
 	timeouts = [];
@@ -77,13 +118,6 @@ function drawList(response) {
 		list.append(markup({tag: 'span', attrs: {class: 'none'}, children: ['No students']}));
 }
 
-//Expand and collapse inactive classes
-setInactives();
-document.getElementById('collapse')?.addEventListener('click', function() {
-	localStorage['hide-inactive'] = localStorage['hide-inactive'] == 'true' ? 'false' : 'true';
-	setInactives();
-});
-
 //Focus search on / key
 document.addEventListener('keydown', function(e) {
 	if (e.key == '/' && document.activeElement.tagName !== 'INPUT') {
@@ -94,9 +128,3 @@ document.addEventListener('keydown', function(e) {
 
 document.getElementById('newschema').addEventListener('click', newSchema);
 if (window.location.hash === '#newschema') newSchema();
-
-function setInactives() {
-	const body = document.querySelector('body');
-	if (localStorage['hide-inactive'] == 'true') body.classList.add('hide-inactive');
-	else body.classList.remove('hide-inactive');
-}
