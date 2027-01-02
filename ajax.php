@@ -25,6 +25,7 @@ switch ($req) {
 		$class->questions = $sql->get_questions($classid, !($_GET['all'] ?? false), 'ASC');
 		$class->schemaCss = $class->schema ? $class->schema->output_css() : '';
 		$class->demo = !$sql->userid;
+		if ($_GET['all'] ?? false) $class->events = $sql->get_events_by_class($classid, 10);
 
 		$json_response = json_encode($class);
 		break;

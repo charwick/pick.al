@@ -75,8 +75,7 @@ if (isset($_POST['name'])) {
 			if ($classid) { ?>
 				<input type='hidden' name='classid' value='<?= $classid; ?>'>
 				<h1 id='name'>
-					<?= $class->name;
-					?><span class="actions"><a class="edit" href="#" title="Edit"></a><a class="delete" href="#" title="Delete"></a></span>
+					<span class="actions"><a class="edit" href="#" title="Edit"></a><a class="delete" href="#" title="Delete"></a></span>
 				</h1>
 			<?php } else {
 				echo '<h1>New Class</h1>';
@@ -86,18 +85,15 @@ if (isset($_POST['name'])) {
 			<?php if ($classid) { ?>
 				<p id="classmeta">
 					<span class="meta-item">
-						<span id="semester"> <?= ucwords($class->semester); ?></span>
-						<span id="year"><?= $class->year; ?></span>
+						<span id="semester"> </span>
+						<span id="year"></span>
 					</span>
-					<span class="meta-item">
-						<?= time() < strtotime($class->activeuntil) ? 'Active until' : 'Inactive since'; ?>
-						<span id="activeuntil" data-date="<?= $class->activeuntil; ?>"><?= date('M j, Y', strtotime($class->activeuntil)); ?></span>
-					</span>
+					<span class="meta-item"><span id="activeuntil"></span></span>
 					<span class="meta-item" id="schemaselect">
 						Button schema: <span id="selectgoeshere" data-default="<?= $class->schema->id; ?>"></span> <span class="schemalist"><?= $class->schema->output_buttons(true); ?></span>
 					</span><?php
 					if ($user->options->publicapi ?? false) {
-						?><span class="apipublic <?= $class->apipublic ? '' : 'private'; ?>" title="<?= $class->apipublic ? 'API public' : 'API private'; ?>"></span>
+						?><span class="apipublic"></span>
 					<?php } ?>
 				</p>
 			<?php } else {
@@ -128,12 +124,11 @@ if (isset($_POST['name'])) {
 			<?php } ?>
 		</form>
 		
-		<?php if ($classid) {
-			$roster = $sql->get_roster($classid); ?>
+		<?php if ($classid) { ?>
 			<section id="students">
 				<h2>
-					Roster <span class="num" id="num_students"><?= count($roster); ?></span>
-					<?php if ($roster) echo '<a href="/admin/csv.php?class='.$classid.'" class="deemph-link" id="csvdown">CSV</a>'; ?>
+					Roster <span class="num" id="num_students"></span>
+					<a href="/admin/csv.php?class=<?=$classid;?>" class="deemph-link" id="csvdown">CSV</a>
 				</h2>
 			
 				<table id="roster">
@@ -165,9 +160,6 @@ if (isset($_POST['name'])) {
 				</div>
 			</section>
 
-			<?php //Render in JS because PHP doesn't know the right timezone
-			array_splice($events, 10); ?>
-			<script type="text/javascript">var events = <?= json_encode($events); ?>;</script>
 			<section id="recentevents">
 				<h2>Recent Participation Events</h2>
 			</section>

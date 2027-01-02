@@ -5,6 +5,7 @@ var recentTable, schema,
 //Populate class data
 if (classid) remote.read('classdata', {class: classid, all: true}).then(({data}) => {
 	schema = data.schema.id;
+	document.getElementById('num_students').textContent = data.roster.length;
 	for (const student of data.roster) {
 		student.fname = decodeEntities(student.fname);
 		student.lname = decodeEntities(student.lname);
@@ -14,14 +15,23 @@ if (classid) remote.read('classdata', {class: classid, all: true}).then(({data})
 	for (const question of data.questions) new Question(question);
 	toggleQuestions();
 
+	document.getElementById('name').prepend(document.createTextNode(data.name));
+	document.getElementById('semester').textContent = ' '+data.semester.charAt(0).toUpperCase() + data.semester.slice(1);
+	document.getElementById('year').textContent = data.year;
+	let activeuntil = document.getElementById('activeuntil');
+	activeuntil.dataset.date = data.activeuntil;
+	activeuntil.textContent = datetostr(data.activeuntil);
+	activeuntil.parentNode.prepend(document.createTextNode(strtotime(data.activeuntil) > new Date() ? 'Active until ' : 'Inactive since '));
+	toggleApi(data.apipublic);
+
 	//Class recent events
 	let classEvents = document.getElementById('recentevents');
 	if (classEvents) {
-		recentTable = new EventsTable(events);
+		recentTable = new EventsTable(data.events);
 		recentTable.footer = false;
 		recentTable.sortable = false;
 		classEvents.append(recentTable.markup());
-		if (!events.length) document.getElementById('recentevents').style.display = 'none';
+		if (!data.events.length) document.getElementById('recentevents').style.display = 'none';
 	}
 });
 
@@ -69,19 +79,23 @@ if (document.body.classList.contains('admin-edit')) {
 } else addSchemaButtons();
 
 //API public toggle
-document.querySelector('.apipublic')?.addEventListener('click', function(e) {
+const apiPublic = document.querySelector('.apipublic');
+apiPublic?.addEventListener('click', function(e) {
 	const publicize = this.classList.contains('private');
 	remote.write({req: 'publicize', class: classid, public: publicize}, result => {
 		if (!result) return;
-		if (publicize) {
-			this.classList.remove('private');
-			this.title = 'API Public';
-		} else {
-			this.classList.add('private');
-			this.title = 'API Private';
-		}
+		toggleApi(publicize);
 	});
 });
+function toggleApi(publicize) {
+	if (publicize) {
+		apiPublic.classList.remove('private');
+		apiPublic.title = 'API Public';
+	} else {
+		apiPublic.classList.add('private');
+		apiPublic.title = 'API Private';
+	}
+}
 
 document.querySelector('#schemaselect').addEventListener('change', addSchemaButtons);
 
@@ -198,7 +212,6 @@ class Question {
 	constructor(qobj) {
 		this.id = qobj.id;
 		this.#text = qobj.text;
-		this.#active = qobj.active;
 
 		const date = new Date('date' in qobj ? qobj.date : Date.now()).toLocaleDateString('en-us', {month: 'short', day: 'numeric', year: 'numeric'});
 		this.listItem = markup({tag: 'li', children: `${qobj.text} <span class="date">${date} — ${qobj.events || 0} Events</span>`, attrs: {'data-id': qobj.id}});
@@ -346,7 +359,6 @@ function toggleQuestions() {
 }
 
 //Show/hide inactive questions
-toggleQuestions();
 qexpand?.addEventListener('click', function(e) {
 	e.preventDefault();
 	localStorage['hide-inactive-qs'] = 'hide-inactive-qs' in localStorage && localStorage['hide-inactive-qs'] == 'true' ? 'false' : 'true';
